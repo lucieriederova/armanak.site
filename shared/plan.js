@@ -8,22 +8,22 @@ export const STATE_AS_OF = "12/2026";
 export const QUESTIONS = [
   {
     id: "main",
-    type: "single",
-    title: "Co nejlépe vystihuje váš rok 2026?",
-    help: "Vyberte hlavní situaci. Na další příjmy se zeptáme později.",
+    type: "multi",
+    title: "Co vás v roce 2026 vystihuje?",
+    help: "Můžete vybrat více možností, třeba zaměstnání i podnikání.",
     options: [
-      { v: "osvc", label: "Podnikám na IČO (OSVČ)", hint: "i vedle zaměstnání nebo studia" },
+      { v: "osvc", label: "Podnikám na IČO (OSVČ)", hint: "hlavní i vedlejší činnost", excludes: ["start"] },
       { v: "emp", label: "Jsem zaměstnanec", hint: "pracovní poměr, případně i dohody" },
       { v: "student", label: "Jsem student a mám brigády", hint: "DPP, DPČ, jedna nebo více" },
-      { v: "start", label: "Chci začít podnikat", hint: "co musím nahlásit a do kdy" },
-      { v: "other", label: "Mám hlavně jiné příjmy", hint: "nájem, investice, prodeje, platformy" },
+      { v: "start", label: "Chci začít podnikat", hint: "co musím nahlásit a do kdy", excludes: ["osvc"] },
+      { v: "other", label: "Mám i jiné příjmy", hint: "nájem, investice, prodeje, platformy" },
     ],
   },
   {
     id: "pausal",
     type: "single",
     title: "Byli jste v roce 2026 v paušálním režimu (platili jste paušální daň)?",
-    when: (a) => a.main === "osvc",
+    when: isOsvc,
     options: [
       { v: "yes", label: "Ano" },
       { v: "no", label: "Ne" },
@@ -34,7 +34,7 @@ export const QUESTIONS = [
     type: "single",
     title: "Splnili jste v roce 2026 podmínky paušálního režimu?",
     help: "Hlídá se hlavně výše příjmů pro zvolené pásmo, plátcovství DPH, zaměstnání se zálohovou daní a jiné příjmy (§ 8–10) nad 50 000 Kč.",
-    when: (a) => a.main === "osvc" && a.pausal === "yes",
+    when: (a) => isOsvc(a) && a.pausal === "yes",
     options: [
       { v: "yes", label: "Ano, všechno sedí" },
       { v: "band", label: "Příjmy přesáhly moje pásmo, ale vejdu se do vyššího" },
@@ -46,7 +46,7 @@ export const QUESTIONS = [
     id: "act",
     type: "single",
     title: "Je vaše podnikání hlavní, nebo vedlejší činnost?",
-    when: (a) => a.main === "osvc" && !inPausal(a),
+    when: (a) => isOsvc(a) && !inPausal(a),
     options: [
       { v: "main", label: "Hlavní", hint: "živí mě podnikání" },
       { v: "side_emp", label: "Vedlejší vedle zaměstnání" },
@@ -57,7 +57,7 @@ export const QUESTIONS = [
     id: "started",
     type: "single",
     title: "Začali jste podnikat až v roce 2026?",
-    when: (a) => a.main === "osvc" && !inPausal(a),
+    when: (a) => isOsvc(a) && !inPausal(a),
     options: [
       { v: "yes", label: "Ano, v roce 2026" },
       { v: "no", label: "Ne, podnikám déle" },
@@ -68,7 +68,7 @@ export const QUESTIONS = [
     type: "single",
     title: "Byly vaše celkové zdanitelné příjmy za rok 2026 vyšší než 50 000 Kč?",
     help: "Myslí se příjmy před odečtením výdajů, bez osvobozených příjmů.",
-    when: (a) => a.main === "osvc" && !inPausal(a) && a.act !== "side_emp",
+    when: (a) => isOsvc(a) && !inPausal(a) && !needsSide20(a),
     options: [
       { v: "yes", label: "Ano, vyšší" },
       { v: "loss", label: "Mám daňovou ztrátu" },
@@ -80,7 +80,7 @@ export const QUESTIONS = [
     type: "single",
     title: "Kolik dělaly vaše příjmy mimo zaměstnání (podnikání, nájem, investice…)?",
     help: "Počítají se příjmy, ne zisk. Osvobozené příjmy se nezapočítávají.",
-    when: (a) => a.main === "osvc" && !inPausal(a) && a.act === "side_emp",
+    when: (a) => isOsvc(a) && !inPausal(a) && needsSide20(a),
     options: [
       { v: "yes", label: "Více než 20 000 Kč" },
       { v: "loss", label: "Mám daňovou ztrátu" },
@@ -90,28 +90,15 @@ export const QUESTIONS = [
   {
     id: "jobs",
     type: "single",
-    title: "Jak vypadalo vaše zaměstnání v roce 2026?",
-    help: "Růžové prohlášení = „Prohlášení poplatníka k dani“, které podepisujete u zaměstnavatele.",
-    when: (a) => a.main === "emp" || (a.main === "osvc" && !inPausal(a) && a.act === "side_emp"),
+    title: "Jak vypadalo vaše zaměstnání nebo brigády v roce 2026?",
+    help: "Růžové prohlášení = „Prohlášení poplatníka k dani“. Srážková daň = 15 % stržených u malé dohody bez prohlášení.",
+    when: (a) => isWorker(a) || (isOsvc(a) && !inPausal(a) && a.act === "side_emp"),
     options: [
       { v: "one_pink", label: "Jeden zaměstnavatel (nebo více po sobě), všude podepsané prohlášení" },
-      { v: "pink_plus_wh", label: "Práce s prohlášením a k tomu malé dohody se sraženou 15% daní" },
+      { v: "only_wh", label: "Jen malé dohody bez prohlášení se sraženou 15% daní" },
+      { v: "pink_plus_wh", label: "Práce s prohlášením a k tomu malé dohody se sraženou daní" },
       { v: "multi_adv", label: "Dva a více zaměstnavatelů současně, daň šla zálohově" },
       { v: "no_pink", label: "Někde zálohová daň bez podepsaného prohlášení" },
-      { v: "unsure", label: "Nevím, jak se mi danilo" },
-    ],
-  },
-  {
-    id: "sjobs",
-    type: "single",
-    title: "Jak vypadaly vaše brigády v roce 2026?",
-    help: "Růžové prohlášení = „Prohlášení poplatníka k dani“. Srážková daň = 15 % stržených u malé dohody bez prohlášení.",
-    when: (a) => a.main === "student",
-    options: [
-      { v: "one_pink", label: "Jedna (nebo více po sobě), všude podepsané prohlášení" },
-      { v: "only_wh", label: "Jen malé dohody bez prohlášení, strhávali mi 15 %" },
-      { v: "pink_plus_wh", label: "Jedna s prohlášením a k tomu další malé se sraženou daní" },
-      { v: "multi_adv", label: "Souběžně více prací se zálohovou daní" },
       { v: "unsure", label: "Nevím, jak se mi danilo" },
     ],
   },
@@ -119,7 +106,7 @@ export const QUESTIONS = [
     id: "earn",
     type: "single",
     title: "Kolik jste za rok 2026 celkem vydělali hrubého?",
-    when: (a) => a.main === "student" && ["only_wh", "pink_plus_wh"].includes(a.sjobs),
+    when: (a) => isWorker(a) && !isOsvc(a) && ["only_wh", "pink_plus_wh"].includes(a.jobs),
     options: [
       { v: "low", label: "Nejvýše 205 600 Kč" },
       { v: "high", label: "Více než 205 600 Kč" },
@@ -131,7 +118,7 @@ export const QUESTIONS = [
     type: "multi",
     title: "Měli jste v roce 2026 i některé z těchto příjmů?",
     help: "Můžete vybrat více možností.",
-    when: (a) => a.main !== "start",
+    when: hasYear,
     options: [
       { v: "invest", label: "Investice: akcie, ETF, kryptoměny" },
       { v: "rent", label: "Pronájem bytu, domu, pokoje" },
@@ -157,11 +144,11 @@ export const QUESTIONS = [
     id: "extraSum",
     type: "single",
     title: (a) =>
-      a.main === "other"
+      !isWorker(a)
         ? "Byly tyto zdanitelné příjmy za rok 2026 vyšší než 50 000 Kč?"
         : "Byly tyto zdanitelné příjmy mimo zaměstnání vyšší než 20 000 Kč?",
     help: "Osvobozené příjmy (např. prodej po splnění časového testu) a dividendy zdaněné už v Česku nepočítejte.",
-    when: (a) => ["emp", "student", "other"].includes(a.main) && hasTaxableExtras(a),
+    when: (a) => (isWorker(a) || picked(a, "other")) && !isOsvc(a) && hasTaxableExtras(a),
     options: [
       { v: "yes", label: "Ano, vyšší" },
       { v: "no", label: "Ne" },
@@ -172,7 +159,7 @@ export const QUESTIONS = [
     id: "vat",
     type: "multi",
     title: "Týká se vás něco kolem DPH?",
-    when: (a) => a.main === "osvc",
+    when: isOsvc,
     options: [
       { v: "over", label: "Obrat v roce 2026 přesáhl 2 000 000 Kč" },
       { v: "foreign", label: "Nakupuji služby ze zahraničí (reklama Meta/Google, software…)" },
@@ -185,7 +172,7 @@ export const QUESTIONS = [
     type: "single",
     title: "Chcete od roku 2027 vstoupit do paušálního režimu?",
     help: "Jedna měsíční platba za daň i pojistné, bez přiznání a přehledů. Neuplatníte ale slevy ani odpočty.",
-    when: (a) => a.main === "osvc" && !inPausal(a),
+    when: (a) => isOsvc(a) && !inPausal(a),
     options: [
       { v: "yes", label: "Ano" },
       { v: "maybe", label: "Zvažuji to" },
@@ -197,7 +184,7 @@ export const QUESTIONS = [
     type: "date",
     title: "Kdy chcete začít podnikat?",
     help: "Od tohoto data spočítáme lhůty pro ohlášení.",
-    when: (a) => a.main === "start",
+    when: isStart,
     min: "2026-01-01",
     max: "2027-12-31",
   },
@@ -205,7 +192,7 @@ export const QUESTIONS = [
     id: "startAct",
     type: "single",
     title: "Bude to hlavní, nebo vedlejší činnost?",
-    when: (a) => a.main === "start",
+    when: isStart,
     options: [
       { v: "main", label: "Hlavní" },
       { v: "side_emp", label: "Vedlejší vedle zaměstnání" },
@@ -217,7 +204,7 @@ export const QUESTIONS = [
     type: "single",
     title: "Chcete rovnou vstoupit do paušálního režimu?",
     help: "Nejde to, pokud jste plátce DPH nebo máte zaměstnání se zálohovou daní.",
-    when: (a) => a.main === "start" && a.startAct !== "side_emp",
+    when: (a) => isStart(a) && a.startAct !== "side_emp",
     options: [
       { v: "yes", label: "Ano" },
       { v: "no", label: "Ne / ještě nevím" },
@@ -263,7 +250,7 @@ export const QUESTIONS = [
     type: "multi",
     title: "Které slevy nebo odpočty by se vás mohly týkat?",
     help: "Díky nim můžete zaplatit méně nebo dostat peníze zpět.",
-    when: (a) => a.main !== "start" && !inPausal(a),
+    when: (a) => hasYear(a) && (!inPausal(a) || isWorker(a)),
     options: [
       { v: "kids", label: "Děti" },
       { v: "spouse", label: "Manžel/ka s dítětem do 3 let a nízkými příjmy" },
@@ -279,11 +266,11 @@ export const QUESTIONS = [
     type: "single",
     title: "Jak chcete přiznání podat, pokud ho budete podávat?",
     help: "Podle způsobu podání se liší termín.",
-    when: (a) => a.main !== "start" && !inPausal(a),
+    when: (a) => hasYear(a) && (!inPausal(a) || isWorker(a)),
     options: [
       { v: "online", label: "Sám/sama elektronicky", hint: "do 3. 5. 2027" },
       { v: "advisor", label: "Přes daňového poradce", hint: "do 1. 7. 2027" },
-      { v: "paper", label: "Papírově", hint: "do 1. 4. 2027", when: (a) => a.main !== "osvc" },
+      { v: "paper", label: "Papírově", hint: "do 1. 4. 2027", when: (a) => !isOsvc(a) },
     ],
   },
   {
@@ -291,7 +278,7 @@ export const QUESTIONS = [
     type: "single",
     title: "Kolik vám vyšla daň v posledním podaném přiznání?",
     help: "Podle toho se platí zálohy na daň.",
-    when: (a) => (a.main === "osvc" && !inPausal(a) && a.started === "no") || a.main === "other",
+    when: (a) => (isOsvc(a) && !inPausal(a) && a.started === "no") || (picked(a, "other") && !isOsvc(a)),
     options: [
       { v: "low", label: "Do 30 000 Kč nebo jsem nepodával/a" },
       { v: "mid", label: "30 000 až 150 000 Kč" },
@@ -305,8 +292,38 @@ function has(list, v) {
   return Array.isArray(list) && list.includes(v);
 }
 
+function picked(a, v) {
+  return has(a.main, v);
+}
+
+function isOsvc(a) {
+  return picked(a, "osvc");
+}
+
+function isStart(a) {
+  return picked(a, "start");
+}
+
+function isWorker(a) {
+  return picked(a, "emp") || picked(a, "student");
+}
+
+/** Je co řešit za rok 2026 (cokoliv kromě pouhého plánu začít podnikat). */
+function hasYear(a) {
+  return ["osvc", "emp", "student", "other"].some((v) => picked(a, v));
+}
+
+function needsSide20(a) {
+  return a.act === "side_emp" || isWorker(a);
+}
+
+/** Paušální daň neplatí, pokud byl v roce příjem ze zaměstnání se zálohovou daní (§ 7a ZDP). */
+function pausalJobConflict(a) {
+  return inPausal(a) && ["one_pink", "pink_plus_wh", "multi_adv", "no_pink"].includes(a.jobs);
+}
+
 function inPausal(a) {
-  return a.main === "osvc" && a.pausal === "yes" && (a.pausalOk === "yes" || a.pausalOk === "band");
+  return isOsvc(a) && a.pausal === "yes" && (a.pausalOk === "yes" || a.pausalOk === "band");
 }
 
 function hasTaxableExtras(a) {
@@ -344,7 +361,9 @@ function isValid(q, value, answers) {
     if (!Array.isArray(value) || value.length === 0 || value.length > allowed.length) return false;
     if (new Set(value).size !== value.length) return false;
     if (!value.every((v) => allowed.some((o) => o.v === v))) return false;
-    return !(value.length > 1 && value.some((v) => allowed.find((o) => o.v === v).exclusive));
+    const chosen = value.map((v) => allowed.find((o) => o.v === v));
+    if (chosen.some((o) => (o.excludes || []).some((x) => value.includes(x)))) return false;
+    return !(value.length > 1 && chosen.some((o) => o.exclusive));
   }
   return allowed.some((o) => o.v === value);
 }
@@ -419,8 +438,9 @@ export function buildPlan(raw, today = toIso(new Date())) {
   const docs = new Set();
   const task = (id, date, title, desc, extra = {}) => tasks.push({ id, date, title, desc, ...extra });
 
-  if (a.main === "start") planStart(a, today, { task, warnings, tips, docs });
-  const verdict = a.main === "start" ? startVerdict(a) : planYear(a, { task, warnings, tips, docs });
+  if (isStart(a)) planStart(a, today, { task, warnings, tips, docs });
+  const verdict = hasYear(a) ? planYear(a, { task, warnings, tips, docs }) : startVerdict(a);
+  if (hasYear(a) && isStart(a)) verdict.text += " Kroky pro zahájení podnikání najdete mezi termíny níže.";
 
   planAbroad(a, verdict, { task, warnings, tips, docs });
 
@@ -513,11 +533,12 @@ function decide(a) {
   const must = [];
   const maybe = [];
   const worth = [];
-  const jobs = a.main === "student" ? a.sjobs : a.jobs;
+  const jobs = a.jobs;
   const abroadAny = a.abroad !== "no" && a.abroadInc && !a.abroadInc.includes("none");
   const claims = a.deductions && !a.deductions.includes("none");
 
-  if (a.main === "osvc") {
+  if (isOsvc(a)) {
+    if (pausalJobConflict(a)) must.push("Měli jste zaměstnání se zálohovou daní, takže se vaše daň nerovná paušální dani.");
     if (a.pausal === "yes" && a.pausalOk === "no") must.push("Porušili jste podmínky paušálního režimu, takže se vaše daň nerovná paušální dani.");
     if (a.pausalOk === "unsure") maybe.push("Je potřeba ověřit, jestli jste podmínky paušálního režimu splnili.");
     if (a.income50 === "yes") must.push("Jako OSVČ máte zdanitelné příjmy nad 50 000 Kč.");
@@ -528,10 +549,10 @@ function decide(a) {
   if (jobs === "no_pink") must.push("Někde vám strhávali zálohovou daň bez podepsaného prohlášení.");
   if (jobs === "unsure") maybe.push("Nevíte, jak se vám danilo. Rozhodnou potvrzení od zaměstnavatelů.");
 
-  if (a.extraSum === "yes") must.push(a.main === "other" ? "Vaše zdanitelné příjmy přesáhly 50 000 Kč." : "Vedle zaměstnání máte jiné zdanitelné příjmy nad 20 000 Kč.");
+  if (a.extraSum === "yes") must.push(!isWorker(a) ? "Vaše zdanitelné příjmy přesáhly 50 000 Kč." : "Vedle zaměstnání máte jiné zdanitelné příjmy nad 20 000 Kč.");
   if (a.extraSum === "unsure") maybe.push("Je potřeba spočítat, které z vašich dalších příjmů jsou zdanitelné.");
 
-  if (abroadAny && a.resid === "cz" && a.main !== "osvc") must.push("Jako daňový rezident ČR s příjmy ze zahraničí je zpravidla musíte uvést v českém přiznání.");
+  if (abroadAny && a.resid === "cz" && !isOsvc(a)) must.push("Jako daňový rezident ČR s příjmy ze zahraničí je zpravidla musíte uvést v českém přiznání.");
   if (a.resid === "foreign" && claims) must.push("Jako daňový nerezident můžete slevy a odpočty uplatnit jen přes přiznání (a jen při splnění podmínek, typicky 90 % příjmů z ČR).");
   if (a.resid === "unsure") maybe.push("Nejdřív je potřeba určit, kde jste daňovým rezidentem.");
 
@@ -543,11 +564,11 @@ function decide(a) {
 
 function planYear(a, ctx) {
   const { task, warnings, tips, docs } = ctx;
-  const pausal = inPausal(a);
+  const pausal = inPausal(a) && !pausalJobConflict(a);
   const d = decide(a);
   const method = a.method || "online";
-  const isOsvc = a.main === "osvc";
-  const employed = a.main === "emp" || a.main === "student" || a.act === "side_emp";
+  const osvc = isOsvc(a);
+  const employed = isWorker(a) || a.act === "side_emp";
 
   let verdict;
   if (pausal) {
@@ -587,9 +608,9 @@ function planYear(a, ctx) {
     docs.add("Potvrzení o zdanitelných příjmech od každého zaměstnavatele");
     if (["only_wh", "pink_plus_wh"].includes(d.jobs)) docs.add("Potvrzení o dani vybrané srážkou");
   }
-  if (a.main === "student") docs.add("Potvrzení o studiu (pro daňové zvýhodnění uplatňované rodiči)");
+  if (picked(a, "student")) docs.add("Potvrzení o studiu (pro daňové zvýhodnění uplatňované rodiči)");
 
-  if (verdict.kind === "settlement" || (d.jobs === "one_pink" && !filing && a.main !== "osvc")) {
+  if (verdict.kind === "settlement" || (d.jobs === "one_pink" && !filing && !osvc)) {
     task("settle", "2027-02-15", "Požádat zaměstnavatele o roční zúčtování záloh", "Žádost a doklady ke slevám a odpočtům odevzdejte do 15. 2. 2027. Roční zúčtování se dělá u posledního zaměstnavatele s podepsaným prohlášením.", { critical: d.claims });
   }
 
@@ -607,11 +628,11 @@ function planYear(a, ctx) {
   }
 
   /* OSVČ: přehledy a zálohy na pojistné */
-  if (isOsvc && !pausal) {
+  if (osvc && !pausal) {
     const rep = filing ? REPORT_DUE[method] : "2027-05-03";
     task("reports", rep, "Podat přehledy ČSSZ a zdravotní pojišťovně", filing ? "Do měsíce po uplynutí lhůty pro daňové přiznání." : "Přehledy podávají i OSVČ, které přiznání podávat nemusí. Termín je uveden opatrně, můžete podat dříve.", { critical: true });
     task("balance", workday(addDays(rep, 8)), "Doplatit pojistné z přehledů", "Doplatek je splatný do 8 dnů. Pokud podáte přehled dřív, běží lhůta dřív. Zároveň si nastavte nové výše záloh.");
-    if (a.pausal27 !== "yes") {
+    if (a.act && a.pausal27 !== "yes") {
       if (a.act === "main") {
         task("zp-adv", "2027-01-08", "Záloha na zdravotní pojištění (každý měsíc do 8.)", "Záloha za měsíc se platí do 8. dne následujícího měsíce. Minimum pro rok 2026 je 3 306 Kč, pro rok 2027 si ověřte novou částku.", { recur: monthly(8) });
         if (a.started === "no") {
@@ -644,7 +665,7 @@ function planYear(a, ctx) {
     for (const date of dates) {
       task("tax-adv-" + date, date, "Záloha na daň z příjmů", `Zpravidla ${share} poslední známé daňové povinnosti. Po podání přiznání za rok 2026 se výše záloh přepočítá.`);
     }
-    if (a.act === "side_emp") warnings.push("U zaměstnance se zálohy z přiznání neplatí, pokud příjmy ze zaměstnání tvoří aspoň 50 % základu daně; při 15–50 % se platí poloviční.");
+    if (employed) warnings.push("U zaměstnance se zálohy z přiznání neplatí, pokud příjmy ze zaměstnání tvoří aspoň 50 % základu daně; při 15–50 % se platí poloviční.");
   }
   if (a.lastTax === "unsure") warnings.push("Zjistěte si poslední daňovou povinnost (v DIS+ nebo v loňském přiznání). Nad 30 000 Kč se platí zálohy, nejbližší termín je 15. 12. 2026.");
 
@@ -652,11 +673,11 @@ function planYear(a, ctx) {
   planDeductions(a, filing, ctx);
   planVat(a, ctx);
 
-  if (a.main === "student") {
+  if (picked(a, "student")) {
     if (["only_wh", "pink_plus_wh"].includes(d.jobs)) tips.push("Sleva na poplatníka je 30 840 Kč ročně. Do hrubého příjmu 205 600 Kč tak daň vychází nulová a vše sražené se vám může vrátit.");
     tips.push("Student do 26 let má zdravotní pojištění hrazené státem. Dohlédněte, aby pojišťovna věděla, že studujete.");
   }
-  if (a.main === "emp" && d.jobs === "one_pink") tips.push("Prohlášení můžete mít v jednu chvíli jen u jednoho zaměstnavatele. Podepište ho tam, kde vyděláváte nejvíc.");
+  if (picked(a, "emp") && d.jobs === "one_pink") tips.push("Prohlášení můžete mít v jednu chvíli jen u jednoho zaměstnavatele. Podepište ho tam, kde vyděláváte nejvíc.");
   if (filing && method !== "paper") tips.push("Nejrychlejší cesta: MOJE daně (DIS+) s přihlášením přes bankovní identitu, část údajů se předvyplní.");
   if (filing) {
     tips.push("Pozdní podání: po 5 pracovních dnech pokuta 0,05 % daně denně (nejvýše 5 %). Když nestíháte platit, požádejte o posečkání nebo splátky.");
@@ -762,7 +783,7 @@ function planAbroad(a, verdict, { task, warnings, tips, docs }) {
   }
   if (!sk) warnings.push("U jiného státu než Slovensko si ověřte jeho lhůty a smlouvu o zamezení dvojího zdanění.");
 
-  const selfEmployed = a.main === "osvc" || a.main === "start";
+  const selfEmployed = isOsvc(a) || isStart(a);
   if (selfEmployed || inc.includes("biz") || inc.includes("job")) {
     warnings.push("Pojistné se v EU platí jen v jednom státě. Pokud máte současně činnost ve dvou státech, nahlaste to správě sociálního zabezpečení do 30 dnů a vyřiďte formulář A1. Při zaměstnání v jednom a podnikání v druhém státě obvykle rozhoduje stát zaměstnání.");
   }

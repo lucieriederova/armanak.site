@@ -117,7 +117,11 @@ function Question({ question, answers, value, number, total, onAnswer, onBack }:
     setMulti((list) => {
       if (list.includes(o.v)) return list.filter((v) => v !== o.v);
       if (o.exclusive) return [o.v];
-      return [...list.filter((v) => !options.find((x: any) => x.v === v)?.exclusive), o.v];
+      const clashes = (v: string) => {
+        const other: any = options.find((x: any) => x.v === v);
+        return !other || other.exclusive || o.excludes?.includes(v) || other.excludes?.includes(o.v);
+      };
+      return [...list.filter((v) => !clashes(v)), o.v];
     });
 
   const dateOk = date >= (question.min || "") && date <= (question.max || "9999");
@@ -147,7 +151,10 @@ function Question({ question, answers, value, number, total, onAnswer, onBack }:
           options.map((o: any) => (
             <button key={o.v} className="g-option" aria-pressed={multi.includes(o.v)} onClick={() => toggle(o)}>
               <span className="g-mark g-mark-box">✓</span>
-              <span style={{ fontWeight: 600 }}>{o.label}</span>
+              <span>
+                <span style={{ fontWeight: 600 }}>{o.label}</span>
+                {o.hint && <span className="g-muted g-small" style={{ display: "block" }}>{o.hint}</span>}
+              </span>
             </button>
           ))}
 
