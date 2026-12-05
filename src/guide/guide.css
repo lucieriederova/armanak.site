@@ -1,0 +1,201 @@
+body {
+  margin: 0;
+  background: var(--armanak-bg-secondary);
+}
+
+.g-wrap {
+  font-family: Inter, sans-serif;
+  color: var(--armanak-text-primary);
+  min-height: 100vh;
+}
+
+.g-wrap h1,
+.g-wrap h2,
+.g-wrap h3 {
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  margin: 0;
+}
+
+.g-main {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 24px 16px 64px;
+}
+
+.g-card {
+  background: #fff;
+  border: 1px solid var(--armanak-border);
+  border-radius: 20px;
+  padding: 24px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+  margin-bottom: 16px;
+}
+
+.g-muted {
+  color: var(--armanak-text-secondary);
+}
+
+.g-small {
+  font-size: 0.85rem;
+}
+
+.g-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 999px;
+  padding: 12px 22px;
+  font-weight: 600;
+  font-size: 0.95rem;
+  cursor: pointer;
+  border: 1.5px solid var(--armanak-border);
+  background: #fff;
+  color: var(--armanak-text-primary);
+  text-decoration: none;
+}
+
+.g-btn-primary {
+  border-color: transparent;
+  color: #fff;
+  background: linear-gradient(135deg, var(--armanak-brand-blue), var(--armanak-brand-cyan));
+  box-shadow: 0 4px 12px rgba(37, 99, 196, 0.2);
+}
+
+.g-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.g-btn-mini {
+  padding: 7px 14px;
+  font-size: 0.82rem;
+  background: #eff6ff;
+  border-color: transparent;
+  color: var(--armanak-brand-blue);
+}
+
+.g-option {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  padding: 16px 18px;
+  margin-top: 10px;
+  border-radius: 14px;
+  border: 1.5px solid var(--armanak-border);
+  background: #fff;
+  cursor: pointer;
+  font-size: 1rem;
+  color: var(--armanak-text-primary);
+}
+
+.g-option:hover {
+  border-color: var(--armanak-brand-blue);
+}
+
+.g-option[aria-pressed="true"] {
+  border-color: var(--armanak-brand-blue);
+  background: #eff6ff;
+}
+
+.g-mark {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 2px solid var(--armanak-border);
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 0.8rem;
+}
+
+.g-mark-box {
+  border-radius: 6px;
+}
+
+.g-option[aria-pressed="true"] .g-mark {
+  border-color: var(--armanak-brand-blue);
+  background: var(--armanak-brand-blue);
+}
+
+.g-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 13px 16px;
+  border-radius: 12px;
+  border: 1.5px solid var(--armanak-border);
+  font-size: 1rem;
+  background: #fff;
+}
+
+.g-input:focus {
+  outline: none;
+  border-color: var(--armanak-brand-blue);
+}
+
+.g-progress {
+  height: 6px;
+  background: var(--armanak-bg-tertiary);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-bottom: 18px;
+}
+
+.g-progress > div {
+  height: 100%;
+  background: linear-gradient(90deg, var(--armanak-brand-blue), var(--armanak-brand-cyan));
+  transition: width 0.25s;
+}
+
+.g-task {
+  border-top: 1px solid var(--armanak-border);
+  padding: 16px 0;
+}
+
+.g-date {
+  font-weight: 600;
+  font-size: 0.85rem;
+  color: var(--armanak-brand-blue);
+}
+
+.g-badge {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 9px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.g-warn {
+  background: #fffbeb;
+  border-color: #fde68a;
+}
+
+.g-list {
+  list-style: disc;
+  padding-left: 20px;
+  margin: 12px 0 0;
+}
+
+.g-list li {
+  margin: 8px 0;
+}
+
+@media print {
+  .g-noprint {
+    display: none !important;
+  }
+  .g-card {
+    box-shadow: none;
+    border: none;
+    padding: 8px 0;
+  }
+}
